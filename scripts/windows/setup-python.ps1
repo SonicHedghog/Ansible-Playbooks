@@ -7,11 +7,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-function Test-Command {
-    param([Parameter(Mandatory = $true)][string]$Name)
-
-    return [bool](Get-Command -Name $Name -ErrorAction SilentlyContinue)
-}
+. "$PSScriptRoot\lib\Common.ps1"
 
 Write-Host "Starting Python tooling setup (uv)..."
 
@@ -39,18 +35,11 @@ if ($UvRegistry) {
 }
 
 if ($Proxy) {
-    [Environment]::SetEnvironmentVariable("HTTP_PROXY", $Proxy, "User")
-    [Environment]::SetEnvironmentVariable("HTTPS_PROXY", $Proxy, "User")
-    Write-Host "Configured HTTP_PROXY and HTTPS_PROXY"
+    Set-ProxyEnvironment -Proxy $Proxy
 }
 
 if ($CertificatePath) {
-    if (-not (Test-Path -Path $CertificatePath)) {
-        throw "Certificate path does not exist: $CertificatePath"
-    }
-
-    [Environment]::SetEnvironmentVariable("SSL_CERT_FILE", $CertificatePath, "User")
-    Write-Host "Configured SSL_CERT_FILE=$CertificatePath"
+    Set-CertificateEnvironment -CertificatePath $CertificatePath
 }
 
 Write-Host "Done. Restart your terminal to pick up user environment variable changes."
