@@ -66,11 +66,17 @@ python_script="$script_dir/setup-python.sh"
 node_script="$script_dir/setup-node.sh"
 
 if [[ ! -x "$python_script" ]]; then
-  chmod +x "$python_script" || true
+  if ! chmod +x "$python_script"; then
+    echo "Failed to set execute permission on $python_script" >&2
+    exit 1
+  fi
 fi
 
 if [[ ! -x "$node_script" ]]; then
-  chmod +x "$node_script" || true
+  if ! chmod +x "$node_script"; then
+    echo "Failed to set execute permission on $node_script" >&2
+    exit 1
+  fi
 fi
 
 if [[ ! -f "$python_script" ]]; then

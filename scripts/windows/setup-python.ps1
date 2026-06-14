@@ -30,7 +30,7 @@ if (-not $SkipInstall -and -not (Test-Command -Name "uv")) {
 }
 
 if (-not (Test-Command -Name "uv")) {
-    Write-Warning "uv was not found in PATH after installation. Open a new terminal and rerun if needed."
+    throw "uv is not available in PATH after installation. Open a new terminal and rerun this script."
 }
 
 if ($UvRegistry) {
