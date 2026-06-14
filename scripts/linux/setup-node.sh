@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# shellcheck source=lib/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
+
 NPM_REGISTRY="https://registry.npmjs.org/"
-PROXY=""
-CERTIFICATE_PATH=""
-SKIP_INSTALL=false
 
 print_help() {
   cat <<'EOF'
@@ -19,35 +19,26 @@ Options:
 EOF
 }
 
+# Parse arguments: extract --registry and -h/--help locally, delegate the rest.
+ARGS=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --registry)
       NPM_REGISTRY="$2"
       shift 2
       ;;
-    --proxy)
-      PROXY="$2"
-      shift 2
-      ;;
-    --cert)
-      CERTIFICATE_PATH="$2"
-      shift 2
-      ;;
-    --skip-install)
-      SKIP_INSTALL=true
-      shift
-      ;;
     -h|--help)
       print_help
       exit 0
       ;;
     *)
-      echo "Unknown option: $1" >&2
-      print_help
-      exit 1
+      ARGS+=("$1")
+      shift
       ;;
   esac
 done
+
+parse_common_args "${ARGS[@]+"${ARGS[@]}"}"
 
 install_npm() {
   if command -v apt-get >/dev/null 2>&1; then
@@ -107,11 +98,7 @@ if [[ -n "$PROXY" ]]; then
 fi
 
 if [[ -n "$CERTIFICATE_PATH" ]]; then
-  if [[ ! -f "$CERTIFICATE_PATH" ]]; then
-    echo "Certificate file does not exist: $CERTIFICATE_PATH" >&2
-    exit 1
-  fi
-
+  validate_cert "$CERTIFICATE_PATH"
   npm config set cafile "$CERTIFICATE_PATH"
   npm config set strict-ssl true
   echo "Configured npm cafile and strict-ssl"

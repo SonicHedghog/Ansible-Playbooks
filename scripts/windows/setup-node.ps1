@@ -7,11 +7,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-function Test-Command {
-    param([Parameter(Mandatory = $true)][string]$Name)
-
-    return [bool](Get-Command -Name $Name -ErrorAction SilentlyContinue)
-}
+. "$PSScriptRoot\lib\Common.ps1"
 
 Write-Host "Starting Node.js tooling setup (npm)..."
 
@@ -43,10 +39,7 @@ if ($Proxy) {
 }
 
 if ($CertificatePath) {
-    if (-not (Test-Path -Path $CertificatePath)) {
-        throw "Certificate path does not exist: $CertificatePath"
-    }
-
+    Assert-CertificateExists -Path $CertificatePath
     npm config set cafile $CertificatePath
     npm config set strict-ssl true
     Write-Host "Configured npm cafile and strict-ssl"

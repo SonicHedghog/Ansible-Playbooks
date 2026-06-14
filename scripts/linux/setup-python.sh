@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# shellcheck source=lib/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
+
 UV_REGISTRY="https://pypi.org/simple"
-PROXY=""
-CERTIFICATE_PATH=""
-SKIP_INSTALL=false
 
 print_help() {
   cat <<'EOF'
@@ -19,48 +19,26 @@ Options:
 EOF
 }
 
+# Parse arguments: extract --registry and -h/--help locally, delegate the rest.
+ARGS=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --registry)
       UV_REGISTRY="$2"
       shift 2
       ;;
-    --proxy)
-      PROXY="$2"
-      shift 2
-      ;;
-    --cert)
-      CERTIFICATE_PATH="$2"
-      shift 2
-      ;;
-    --skip-install)
-      SKIP_INSTALL=true
-      shift
-      ;;
     -h|--help)
       print_help
       exit 0
       ;;
     *)
-      echo "Unknown option: $1" >&2
-      print_help
-      exit 1
+      ARGS+=("$1")
+      shift
       ;;
   esac
 done
 
-upsert_export() {
-  local key="$1"
-  local value="$2"
-  local profile_file="$HOME/.profile"
-  local escaped_value
-
-  escaped_value="${value//\"/\\\"}"
-  touch "$profile_file"
-  grep -v "^export ${key}=" "$profile_file" > "${profile_file}.tmp" || true
-  mv "${profile_file}.tmp" "$profile_file"
-  printf 'export %s="%s"\n' "$key" "$escaped_value" >> "$profile_file"
-}
+parse_common_args "${ARGS[@]+"${ARGS[@]}"}"
 
 echo "Starting Python tooling setup (uv)..."
 
@@ -90,23 +68,7 @@ if [[ -n "$UV_REGISTRY" ]]; then
   echo "Configured UV_INDEX_URL=$UV_REGISTRY"
 fi
 
-if [[ -n "$PROXY" ]]; then
-  upsert_export "HTTP_PROXY" "$PROXY"
-  upsert_export "HTTPS_PROXY" "$PROXY"
-  export HTTP_PROXY="$PROXY"
-  export HTTPS_PROXY="$PROXY"
-  echo "Configured HTTP_PROXY and HTTPS_PROXY"
-fi
-
-if [[ -n "$CERTIFICATE_PATH" ]]; then
-  if [[ ! -f "$CERTIFICATE_PATH" ]]; then
-    echo "Certificate file does not exist: $CERTIFICATE_PATH" >&2
-    exit 1
-  fi
-
-  upsert_export "SSL_CERT_FILE" "$CERTIFICATE_PATH"
-  export SSL_CERT_FILE="$CERTIFICATE_PATH"
-  echo "Configured SSL_CERT_FILE=$CERTIFICATE_PATH"
-fi
+configure_proxy "$PROXY"
+configure_cert "$CERTIFICATE_PATH"
 
 echo "Done. Open a new shell or run: source ~/.profile"
