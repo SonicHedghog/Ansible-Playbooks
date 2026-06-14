@@ -64,15 +64,24 @@ upsert_export() {
 
 echo "Starting Python tooling setup (uv)..."
 
-if [[ "$SKIP_INSTALL" == "false" ]] && ! command -v uv >/dev/null 2>&1; then
-  echo "uv is not installed. Attempting installation..."
+UV_VERSION="0.7.12"
 
-  if command -v curl >/dev/null 2>&1; then
-    curl -LsSf https://astral.sh/uv/install.sh | sh
-  else
+if [[ "$SKIP_INSTALL" == "false" ]] && ! command -v uv >/dev/null 2>&1; then
+  echo "uv is not installed. Attempting installation of v${UV_VERSION}..."
+
+  if ! command -v curl >/dev/null 2>&1; then
     echo "curl is required to install uv automatically." >&2
     exit 1
   fi
+
+  installer="$(mktemp)"
+  trap 'rm -f "$installer"' EXIT
+  curl -LsSf "https://astral.sh/uv/${UV_VERSION}/install.sh" -o "$installer"
+  if [[ ! -s "$installer" ]]; then
+    echo "Failed to download uv installer." >&2
+    exit 1
+  fi
+  sh "$installer"
 fi
 
 if ! command -v uv >/dev/null 2>&1; then

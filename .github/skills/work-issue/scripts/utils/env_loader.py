@@ -40,5 +40,7 @@ def load_env(start_dir: Optional[Path] = None, *, override: bool = False) -> Opt
         env_path = directory / ".env"
         if _apply_env_file(env_path, override=override):
             return env_path
+        if (directory / ".git").exists():
+            break
 
     return None
